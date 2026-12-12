@@ -1,0 +1,66 @@
+# Copy to config.yaml and fill in.
+
+resume_path: ~/Documents/resume.pdf      # .pdf, .docx, .md or .txt
+
+# Skills you genuinely have that aren't on your resume. The tailor agent may use these;
+# it will never add anything that isn't on your resume or in this list.
+extra_skills: []
+
+# Profiler agent (optional). Your LinkedIn export counts as evidence of skills, like your resume.
+# Get it on LinkedIn: open your profile > More > Save to PDF. The agent never visits LinkedIn itself.
+linkedin_pdf: ~/sidequest/data/linkedin.pdf
+# A few sentences on what you want next. Steers what the resume leads with; never counts as evidence of a skill.
+personal_writeup: ""
+
+tracker_path: ~/Desktop/Job_Search_Tracker.xlsx   # Excel reference sheet (Status/Notes edits are kept)
+
+profile:                                  # used by the apply agent to fill forms
+  name: ""
+  email: ""
+  phone: ""
+  location: ""                            # e.g. "Boston, MA"
+  current_company: ""
+  current_title: ""
+  current_start_year:
+  current_start_month:
+  country: "United States"
+  linkedin: ""
+  github: ""
+  website: ""
+  work_authorization: ""                  # e.g. "F-1 OPT (STEM), will require H-1B sponsorship" (shown to you as a reminder)
+
+search:
+  titles:                                 # each title gets its own web search agent
+    - Data Scientist
+    - Machine Learning Engineer
+  keywords: []                            # extra terms to favor, e.g. [Python, NLP]
+  locations: [United States]              # what the web search agents look for
+  countries: [United States]              # hard filter: jobs elsewhere are dropped. [] = anywhere
+  seniority: ""                           # e.g. "entry level", "mid", "senior"; empty = any
+  exclude_title_keywords: [Intern, Principal, Director, Staff]
+  max_age_days: 14                        # only postings less than 14 days old
+  web_results_per_title: 25
+
+sources:
+  web_search: true                        # Claude web search across LinkedIn, Indeed, company sites, ATS boards
+  expand_ats_boards: true                 # when web search finds a Greenhouse/Lever/Ashby job, scan that whole board
+  ats_boards: []                          # always-scan boards, e.g. greenhouse:stripe, lever:palantir, ashby:openai,
+                                          # or a board URL like https://jobs.lever.co/netflix
+
+sponsorship:
+  include_unknown: false                  # true = keep jobs where sponsorship couldn't be confirmed either way
+
+limits:
+  max_tailor_per_run: 15                  # tailored resumes per run (highest-match jobs first)
+  max_verify_per_run: 30                  # employers researched for sponsorship per run (each uses web searches)
+  max_keywords_per_run: 40                # job descriptions analyzed per run (used to rank jobs before tailoring)
+
+llm:
+  backend: claude_code                    # claude_code = runs on your Claude Pro/Max plan via Claude Code (no API key)
+                                          # api = Anthropic API key + pay-as-you-go credits
+  model: claude-haiku-5-5                 # cheapest current model ($0.10 / $0.50 per M tokens up to 100K-token prompts)
+  refusal_fallbacks: false                # api backend only; not supported on Haiku
+  search_effort: medium
+  verify_effort: low
+  tailor_effort: medium                   # high was ~4x slower (24 min for 3 resumes) with similar results
+  tailor_rounds: 3                        # rewrite/check rounds per resume to maximize the keyword match

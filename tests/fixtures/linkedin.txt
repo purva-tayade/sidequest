@@ -1,0 +1,9 @@
+Alex Rivera
+Product Manager at Harbor Analytics
+
+Experience
+Harbor Analytics, Product Manager, 2021 - Present
+Instrumented the activation funnel in Amplitude and used it to prioritize the onboarding roadmap.
+
+Skills
+Amplitude, SQL, A/B testing
