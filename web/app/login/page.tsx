@@ -1,11 +1,18 @@
+import { Logo } from "@/components/ui";
 import { LoginForm } from "./login-form";
 
 export default function LoginPage() {
   return (
-    <main className="mx-auto mt-24 w-full max-w-sm px-6">
-      <h1 className="text-xl font-semibold">sidequest</h1>
-      <p className="mt-1 text-sm text-neutral-500">Your job search dashboard</p>
-      <LoginForm />
+    <main className="flex flex-1 items-center justify-center px-6 py-16">
+      <div className="w-full max-w-sm">
+        <div className="flex flex-col items-center text-center">
+          <Logo size="lg" />
+          <p className="mt-2 text-sm text-neutral-500">Your job search dashboard</p>
+        </div>
+        <div className="card mt-8 p-6">
+          <LoginForm />
+        </div>
+      </div>
     </main>
   );
 }
