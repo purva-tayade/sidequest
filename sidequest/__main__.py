@@ -8,6 +8,7 @@
   python -m sidequest sync                     # push results to the website, pull your edits (needs DATABASE_URL)
   python -m sidequest worker                   # run "tailor this job" requests made on the website
   python -m sidequest fill                     # open "auto-fill on my Mac" requests in Chrome (the worker starts it)
+  python -m sidequest metrics                  # work done, speed, cost and reliability, from local records
 """
 from __future__ import annotations
 
@@ -96,6 +97,7 @@ def main():
     w = sub.add_parser("worker", help='run pending "tailor this job" requests from the website')
     w.add_argument("--max", type=int, default=5, help="most requests to run this time")
     sub.add_parser("fill", help='open "auto-fill on my Mac" requests from the website in Chrome (the worker starts it)')
+    sub.add_parser("metrics", help="what the agents did, how long it took, what it cost (writes output/metrics.md)")
     m = sub.add_parser("measure", help="small run (1 title, 3 tailored resumes) to measure plan usage")
     m.add_argument("--roles", type=int, default=3)
     args = ap.parse_args()
@@ -105,6 +107,14 @@ def main():
     for noisy in ("httpx", "httpx2", "anthropic", "urllib3"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
+    if args.cmd == "metrics":
+        # Reads only local records: no config checks, no model calls.
+        from .metrics import report
+        path = Path(args.config)
+        text, out = report(ROOT, (yaml.safe_load(path.read_text()) or {}) if path.exists() else {})
+        print(text)
+        print(f"\nSaved to {out}")
+        return
     if args.cmd == "crew":
         # Checked before anything else, so a bad input file never costs a model call.
         from .job_crew import InputError, load_inputs

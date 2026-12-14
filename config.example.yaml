@@ -64,3 +64,11 @@ llm:
   verify_effort: low
   tailor_effort: medium                   # high was ~4x slower (24 min for 3 resumes) with similar results
   tailor_rounds: 3                        # rewrite/check rounds per resume to maximize the keyword match
+
+metrics:                                  # `sidequest metrics` (optional)
+  plan_usd_per_month:                     # your Claude plan's price, to show what each application really costs
+  manual_minutes:                         # time each task ONCE by hand; time saved is shown only for tasks you time
+    review_posting:                       # open a posting, check date, title and location, spot duplicates
+    check_sponsorship:                    # find out whether the employer sponsors visas
+    tailor_resume:                        # rewrite your resume for one job
+    fill_application:                     # fill in one Greenhouse / Lever / Ashby form
