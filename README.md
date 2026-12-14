@@ -325,10 +325,10 @@ Edit `config.yaml`:
 - `llm.backend`: `claude_code` (your Claude plan) or `api` (then `export ANTHROPIC_API_KEY=...`). With `api`,
   web search must be enabled for your organization in the Claude Console (Settings > Privacy).
 
-**Schedules (optional):** `deploy/` has launchd jobs for the worker (checks the website's queue every 5 minutes)
-and the auto-filler. Copy them to `~/Library/LaunchAgents/` and load them with `launchctl load`. For the daily run,
-schedule `daily_run.sh` with your own launchd job. The one used here (`com.sidequest.daily.plist`) isn't in the
-repo yet.
+**Schedules (optional):** `deploy/` has three launchd jobs: the daily run (`daily_run.sh` at 8:00 every morning),
+the worker (checks the website's queue every 5 minutes) and the auto-filler (started by the worker when needed).
+They use `/Users/purva/sidequest`; change the paths to your clone, copy them to `~/Library/LaunchAgents/` and load
+them with `launchctl load`.
 
 **Website (optional):** see [`web/README.md`](web/README.md). In short: create a Vercel project from `web/`, add
 Neon Postgres (free), set `APP_PASSWORD` and `AUTH_SECRET`, and put the same `DATABASE_URL` in `~/sidequest/.env`.
