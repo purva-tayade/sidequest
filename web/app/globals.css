@@ -56,7 +56,7 @@ body {
     @apply w-full text-sm;
   }
   .data-table thead {
-    @apply border-b border-neutral-200 bg-neutral-50/70 text-left text-xs font-medium tracking-wide text-neutral-500 uppercase;
+    @apply border-b border-brand-100 bg-brand-50 text-left text-xs font-medium tracking-wide text-neutral-500 uppercase;
   }
   .data-table th {
     @apply px-4 py-2.5 font-medium;
