@@ -1,6 +1,6 @@
 # Resolved decisions: crewAI spec patterns added to sidequest (2026-12-09)
 
-Spec: `multi-ai-agent-systems-with-crewai-spec-50441d9.md`. It is applied to the existing sidequest
+Spec: a build spec derived from the "Multi AI Agent Systems with crewAI" course (not included in this repo). It is applied to the existing sidequest
 pipeline rather than built as a separate `job_crew` package, at the owner's request.
 
 | Question | Choice | vs. course |
