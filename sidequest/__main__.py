@@ -105,21 +105,6 @@ def main():
     for noisy in ("httpx", "httpx2", "anthropic", "urllib3"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
-    if args.cmd == "fill":
-        from .cloud import run_filler
-        lock = ROOT / "data" / ".filler.lock"
-        try:
-            lock.mkdir()
-        except FileExistsError:
-            print("another filler is running; skipping")
-            return
-        try:
-            n = run_filler(cfg, ROOT, pipe.db, on_change=pipe.write_tracker, notify=notify)
-        finally:
-            lock.rmdir()
-        if n:
-            print(f"Handled {n} auto-fill request(s)")
-        return
     if args.cmd == "crew":
         # Checked before anything else, so a bad input file never costs a model call.
         from .job_crew import InputError, load_inputs
@@ -150,6 +135,21 @@ def main():
     from .cloud import database_url, sync_quietly
     if args.cmd in ("sync", "worker", "fill") and not database_url():
         sys.exit("DATABASE_URL is not set: add it to ~/sidequest/.env")
+    if args.cmd == "fill":
+        from .cloud import run_filler
+        lock = ROOT / "data" / ".filler.lock"
+        try:
+            lock.mkdir()
+        except FileExistsError:
+            print("another filler is running; skipping")
+            return
+        try:
+            n = run_filler(cfg, ROOT, pipe.db, on_change=pipe.write_tracker, notify=notify)
+        finally:
+            lock.rmdir()
+        if n:
+            print(f"Handled {n} auto-fill request(s)")
+        return
     if args.cmd == "sync":
         from .cloud import sync
         r = sync(pipe.db, ROOT)
