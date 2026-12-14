@@ -90,16 +90,6 @@ export async function addRequest(url: string, writeup: string | null) {
   await sql`insert into tailor_requests (job_posting_url, personal_writeup) values (${url}, ${writeup})`;
 }
 
-export async function usage() {
-  await requireUser();
-  const days = await sql<{ day: Date; calls: number; searches: number; cost: number; minutes: number }[]>`
-    select day, sum(calls)::int as calls, sum(web_searches)::int as searches, sum(cost_equiv_usd)::float as cost,
-           round(sum(seconds)::numeric / 60)::int as minutes
-    from usage_days where day > current_date - 30 group by day order by day desc`;
-  const [lastSync] = await sql<{ at: Date; host: string }[]>`select at, host from sync_log order by id desc limit 1`;
-  return { days, lastSync: lastSync ?? null };
-}
-
 export async function lastSync() {
   await requireUser();
   const [r] = await sql<{ at: Date }[]>`select at from sync_log order by id desc limit 1`;

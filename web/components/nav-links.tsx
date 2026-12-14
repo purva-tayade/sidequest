@@ -7,7 +7,6 @@ import { usePathname } from "next/navigation";
 const LINKS = [
   { href: "/", label: "Jobs", active: (p: string) => p === "/" || p.startsWith("/jobs") },
   { href: "/tailor", label: "Tailor a job", active: (p: string) => p.startsWith("/tailor") },
-  { href: "/usage", label: "Usage", active: (p: string) => p.startsWith("/usage") },
 ];
 
 export function NavLinks() {
