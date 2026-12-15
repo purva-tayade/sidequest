@@ -66,6 +66,10 @@ def test_push_copies_jobs_and_resumes(pg, local):
 def test_second_push_sends_only_changes(pg, local):
     db, root = local
     ids = add(db, root, n=3)
+    # A push re-sends rows changed in the same millisecond it starts (so none are missed): date the new rows a
+    # second earlier so only the edit below counts as a change.
+    db.conn.execute("UPDATE jobs SET updated = strftime('%Y-%m-%d %H:%M:%f', 'now', '-1 second')")
+    db.conn.commit()
     cloud.Sync(db, root, pg).run()
     db.update(ids[0], match_after=90.0)
     r = cloud.Sync(db, root, pg).run()
