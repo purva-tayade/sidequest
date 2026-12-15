@@ -2,17 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { updateStatus } from "@/app/actions";
+import { STATUS_TONE as TONE } from "@/lib/format";
 
 const STATUSES = ["Not applied", "Applied", "Skipped", "Interviewing", "Offer", "Rejected"];
-
-const TONE: Record<string, string> = {
-  "Not applied": "border-neutral-300 bg-white text-neutral-700",
-  Applied: "border-sky-200 bg-sky-50 text-sky-800",
-  Skipped: "border-neutral-200 bg-neutral-50 text-neutral-500",
-  Interviewing: "border-violet-200 bg-violet-50 text-violet-800",
-  Offer: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  Rejected: "border-rose-200 bg-rose-50 text-rose-700",
-};
 
 export function StatusSelect({ id, value }: { id: string; value: string }) {
   const [pending, start] = useTransition();

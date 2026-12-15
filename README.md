@@ -201,9 +201,10 @@ job researcher, profiler and resume strategist produce a tailored resume. It the
 
 ## Demo
 
-**https://sidequest-kappa-six.vercel.app**: the live dashboard. It holds one person's job search and is
-password-protected, so it isn't a public demo. The screenshots above are of the same site, running locally
-with the same data. To try it with your own data, follow [Setup](#setup).
+**[sidequest-kappa-six.vercel.app/demo](https://sidequest-kappa-six.vercel.app/demo)**: a public, read-only demo of
+the dashboard with sample jobs from made-up companies. Status changes, notes, resume downloads and auto-fill are
+turned off. The rest of the site holds one person's real job search and stays password-protected. To try it with
+your own data, follow [Setup](#setup).
 
 ## Architecture
 
