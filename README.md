@@ -331,6 +331,10 @@ the worker (checks the website's queue every 5 minutes) and the auto-filler (sta
 They use `/Users/purva/sidequest`; change the paths to your clone, copy them to `~/Library/LaunchAgents/` and load
 them with `launchctl load`.
 
+**Failure alerts:** on a Mac, sidequest shows a notification when the daily run finishes or fails, when auto-fill
+crashes, when the website worker crashes, and when the website can't be updated for 30 minutes. A repeating
+problem alerts once, and again when it clears (state in `data/alerts.json`).
+
 **Website (optional):** see [`web/README.md`](web/README.md). In short: create a Vercel project from `web/`, add
 Neon Postgres (free), set `APP_PASSWORD` and `AUTH_SECRET`, and put the same `DATABASE_URL` in `~/sidequest/.env`.
 The first `sidequest sync` creates the tables.

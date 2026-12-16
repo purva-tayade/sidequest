@@ -245,11 +245,17 @@ def sync_quietly(db, root: Path) -> None:
     """After a run: sync when configured; a sync problem never fails the run."""
     if not database_url():
         return
+    from .alerts import Alerts
+    alerts = Alerts(root)
     try:
         r = sync(db, root)
         log.info("website sync: %d website edits pulled; pushed %d jobs, %d resumes", r["pulled"], r["jobs"], r["resumes"])
     except Exception as e:
         log.warning("website sync failed (%s); it will catch up next time", e)
+        alerts.failing("website", "sidequest: can't reach the website", "Your dashboard isn't being updated. "
+                       "Results are safe on your Mac and upload once it can connect.", after_minutes=30)
+    else:
+        alerts.ok("website", "sidequest: website connection is back", "Your dashboard is up to date again.")
 
 
 # ---------- "tailor this job" requests from the website ----------

@@ -13,13 +13,14 @@
 from __future__ import annotations
 
 import argparse
-import json
 import logging
 import os
 import sys
 from pathlib import Path
 
 import yaml
+
+from .alerts import Alerts, notify
 
 ROOT = Path(__file__).resolve().parent.parent
 STAGES = ["source", "verify", "tailor", "report"]
@@ -67,13 +68,6 @@ def start_filler() -> None:
     if r.returncode:
         logging.getLogger("sidequest").warning("couldn't start the auto-fill job (%s): is %s.plist installed in "
                                                "~/Library/LaunchAgents?", r.stderr.strip(), FILLER_JOB)
-
-
-def notify(title: str, message: str) -> None:
-    """A macOS notification (best effort)."""
-    import subprocess
-    script = f"display notification {json.dumps(message)} with title {json.dumps(title)} sound name \"Glass\""
-    subprocess.run(["osascript", "-e", script], capture_output=True)
 
 
 def main():
@@ -155,6 +149,9 @@ def main():
             return
         try:
             n = run_filler(cfg, ROOT, pipe.db, on_change=pipe.write_tracker, notify=notify)
+        except Exception as e:
+            notify("sidequest: auto-fill crashed", f"{type(e).__name__}: {e}"[:200] + ". Log: data/logs/filler_*.log")
+            raise
         finally:
             lock.rmdir()
         if n:
@@ -173,8 +170,21 @@ def main():
         except FileExistsError:
             print("another worker is running; skipping")
             return
+        import psycopg
+        alerts = Alerts(ROOT)
         try:
             n = run_worker(cfg, ROOT, pipe.db, pipe.llm, pipe.out, max_jobs=args.max, on_fills_pending=start_filler)
+        except psycopg.OperationalError:
+            # Often brief (Wi-Fi, a sleeping Mac): only alert once it has lasted half an hour.
+            alerts.failing("website", "sidequest: can't reach the website", "Your dashboard isn't being updated. "
+                           "Results are safe on your Mac and upload once it can connect.", after_minutes=30)
+            raise
+        except Exception as e:
+            alerts.failing("worker", "sidequest: website worker crashed", f"{type(e).__name__}: {e}"[:200])
+            raise
+        else:
+            alerts.ok("website", "sidequest: website connection is back", "Your dashboard is up to date again.")
+            alerts.ok("worker", "sidequest: website worker is working again", "Requests from the website are running.")
         finally:
             lock.rmdir()
         if n:
