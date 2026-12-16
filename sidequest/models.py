@@ -31,7 +31,7 @@ class Job:
     company: str
     location: str
     posted_at: str  # ISO date YYYY-MM-DD
-    source: str  # "greenhouse" | "lever" | "ashby" | "web"
+    source: str  # "greenhouse" | "lever" | "ashby" | "indeed" | "web" | "pasted"
     description: str = ""
     apply_url: str = ""
     ats: str | None = None

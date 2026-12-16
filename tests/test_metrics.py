@@ -123,3 +123,10 @@ def test_plan_cost_per_application(tmp_path):
     text = metrics.render(metrics.collect(make_root(tmp_path)), plan_usd_per_month=20)
     # 1 application on one day = 30 a month at that pace; $20 / 30
     assert "| Your plan ($20/month) per application, at 30 applications/month | $0.67 |" in text
+
+
+def test_sourced_line_with_indeed():
+    m = metrics.SOURCED.search("sourced 56 ATS + 17 Indeed + 1 web postings; 9 outside United States dropped; 12 new")
+    assert (m[1], m[2], m[3], m[4], m[5]) == ("56", "17", "1", "9", "12")
+    old = metrics.SOURCED.search("sourced 80 ATS + 1 web postings; 20 outside United States dropped; 5 new")
+    assert (old[1], old[2], old[3], old[5]) == ("80", None, "1", "5")

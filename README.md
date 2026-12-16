@@ -258,6 +258,7 @@ flowchart LR
 | Source | How it's used | Why |
 |---|---|---|
 | Greenhouse, Lever, Ashby public job board APIs | Main job source: whole boards, exact publish dates, full descriptions | Free, structured, reliable, and allowed |
+| Indeed search via Firecrawl's API (optional: needs `FIRECRAWL_API_KEY` in `.env`) | One search per title and country each run, up to 100 postings, about 5 credits each; Greenhouse/Lever/Ashby boards behind postings are then fetched through their APIs | Seconds instead of hours, with Indeed's posting dates |
 | Open web via Claude web search and fetch (LinkedIn, Indeed, Glassdoor, Wellfound, career pages) | Finds postings and, more usefully, new ATS boards to scan | Covers employers not yet on the board list |
 | Employer visa filing data (US DOL H-1B LCA disclosures via public aggregators, UK sponsor register and similar) | Sponsorship verdict when the posting is silent | Postings rarely state sponsorship |
 | Your resume (`.docx`, `.pdf`, `.md`), LinkedIn "Save to PDF" export, `extra_skills` | The **only** evidence the tailor may use | Keeps tailored resumes truthful |
@@ -267,7 +268,7 @@ The agents never log in to or scrape LinkedIn; your LinkedIn data comes from the
 
 ## Design decisions
 
-- **ATS APIs first, web search second.** The measured results back this up: the APIs return most jobs in
+- **ATS APIs first, then Indeed, then web search.** The measured results back this up: the APIs return most jobs in
   seconds with exact dates; web search is slow and mostly finds new boards to scan.
 - **Truthfulness is enforced in code, not only in prompts.** Every keyword in a draft is checked against your
   resume, LinkedIn export and `extra_skills`. A draft that adds an unsupported keyword is sent back. If every

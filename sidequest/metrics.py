@@ -17,7 +17,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 LINE = re.compile(r"^(\d\d):(\d\d):(\d\d) (INFO|WARNING|ERROR) (.*)$")
-SOURCED = re.compile(r"sourced (\d+) ATS \+ (\d+) web postings(?:; (\d+) outside .*? dropped)?; (\d+) new")
+SOURCED = re.compile(r"sourced (\d+) ATS \+ (?:(\d+) Indeed \+ )?(\d+) web postings(?:; (\d+) outside .*? dropped)?; (\d+) new")
 USAGE = re.compile(r"usage this run: (\d+) Claude calls.*?(\d+) web searches.*?equivalent \$([\d.]+)")
 TAILORED = re.compile(r"^\s+.+: \d+% -> \d+%$")
 NOT_A_RUN_START = ("website sync", "skipped (same role")
@@ -66,6 +66,7 @@ class Run:
     end: int = 0
     sourced_at: int | None = None
     ats: int = 0
+    indeed: int = 0
     web: int = 0
     dropped: int = 0
     new: int = 0
@@ -105,7 +106,8 @@ def parse_runs(path: Path) -> list[Run]:
             cur = Run(log=_day_of(path), start=t, daily=bool(DAILY_LOG.match(path.name)))
         cur.end = t
         if s := SOURCED.search(msg):
-            cur.ats, cur.web, cur.dropped, cur.new = int(s[1]), int(s[2]), int(s[3] or 0), int(s[4])
+            cur.ats, cur.indeed, cur.web = int(s[1]), int(s[2] or 0), int(s[3])
+            cur.dropped, cur.new = int(s[4] or 0), int(s[5])
             cur.sourced_at = t
         elif u := USAGE.search(msg):
             cur.calls, cur.searches, cur.cost = int(u[1]), int(u[2]), float(u[3])
@@ -283,7 +285,7 @@ def render(m: Metrics, manual_minutes: dict | None = None, plan_usd_per_month: f
     fields = sum(f.fields for f in m.fills)
     out += ["## Work done for you", "", "| Task | Count |", "|---|---|"]
     out += [f"| {TASKS[k].capitalize()} | {v} |" for k, v in counts.items()]
-    out += [f"| Postings fetched across all runs (incl. repeats) | {sum(r.ats + r.web for r in runs)} |",
+    out += [f"| Postings fetched across all runs (incl. repeats) | {sum(r.ats + r.indeed + r.web for r in runs)} |",
             f"| Postings dropped automatically for location | {sum(r.dropped for r in runs)} |",
             f"| Sponsorship decided from the posting text alone (free) | {db.get('spons_text', 0)} |",
             f"| Form fields filled for you | {fields} |",
@@ -379,12 +381,12 @@ def render(m: Metrics, manual_minutes: dict | None = None, plan_usd_per_month: f
 
     if runs:
         out += ["## Runs", "", "Scheduled daily runs are marked ●; others are manual, test or measure runs.", "",
-                "| Log | Outcome | Duration | Sourcing | ATS + web postings | New | Tailored | Cost |",
+                "| Log | Outcome | Duration | Sourcing | Postings (ATS + Indeed + web) | New | Tailored | Cost |",
                 "|---|---|---|---|---|---|---|---|"]
         for r in runs:
             srcm = r.sourcing_minutes
             out.append(f"| {'● ' if r.daily else ''}{r.log} | {r.outcome} | {_fmt_min(r.minutes)} | {_fmt_min(srcm) if srcm is not None else '—'} "
-                       f"| {r.ats} + {r.web} | {r.new} | {r.tailored} | {f'${r.cost:.2f}' if r.cost else '—'} |")
+                       f"| {r.ats} + {r.indeed} + {r.web} | {r.new} | {r.tailored} | {f'${r.cost:.2f}' if r.cost else '—'} |")
         out.append("")
     return "\n".join(out)
 

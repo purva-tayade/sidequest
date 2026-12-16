@@ -11,6 +11,7 @@ from __future__ import annotations
 import csv
 import json
 import logging
+import os
 import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, timedelta
@@ -78,29 +79,64 @@ class Pipeline:
                             boards.add(hit)
                         web_jobs.append(job)
 
+        indeed_jobs = []
+        if (src.get("indeed") or {}).get("enabled", True):
+            if not os.environ.get("FIRECRAWL_API_KEY"):
+                log.info("Indeed: skipped (add FIRECRAWL_API_KEY to .env to search Indeed)")
+            else:
+                codes = sorted({sourcing.COUNTRY_CODES.get(c.strip().lower(), "") for c in s.get("countries") or []} - {""}) or ["US"]
+                for country in codes:
+                    for t in titles:
+                        try:
+                            jobs = sourcing.indeed_search(t, self.cfg, self.cutoff, country=country)
+                        except Exception as e:
+                            log.warning("  Indeed %r (%s) failed: %s", t, country, e)
+                            continue
+                        log.info("  Indeed %r (%s): %d postings", t, country, len(jobs))
+                        for job in jobs:
+                            if job.ats and src.get("expand_ats_boards", True):
+                                hit = sourcing.detect_ats(job.apply_url)
+                                if hit:
+                                    boards.add(hit)
+                            indeed_jobs.append(job)
+                # The same posting can come back for two titles.
+                indeed_jobs = list({j.id: j for j in indeed_jobs}.values())
+
         ats_jobs = []
         log.info("fetching %d ATS boards", len(boards))
         with ThreadPoolExecutor(max_workers=8) as ex:
             for jobs in ex.map(lambda b: sourcing.fetch_board(b[0], b[1], self.cutoff, titles, exclude), boards):
                 ats_jobs.extend(jobs)
 
-        # Prefer API data over web-search copies of the same posting.
-        seen = {(_norm(j.title), _norm(j.company)) for j in ats_jobs}
-        web_jobs = [j for j in web_jobs if (_norm(j.title), _norm(j.company)) not in seen
+        # Prefer API data over Indeed or web-search copies of the same posting, and Indeed's over web search's.
+        def unseen(jobs, seen):
+            return [j for j in jobs if (_norm(j.title), _norm(j.company)) not in seen
                     and not any(_norm(j.title) == t and (c in _norm(j.company) or _norm(j.company) in c) for t, c in seen)]
+        seen = {(_norm(j.title), _norm(j.company)) for j in ats_jobs}
+        indeed_jobs = unseen(indeed_jobs, seen)
+        web_jobs = unseen(web_jobs, seen | {(_norm(j.title), _norm(j.company)) for j in indeed_jobs})
+        web_jobs += indeed_jobs
+
+        def page_for(j):
+            # Indeed's own pages block scripts: read the employer's page when the card links to one.
+            if j.source == "indeed" and j.apply_url and "indeed.com" not in j.apply_url.lower():
+                return j.apply_url
+            return j.url
 
         needs_desc = [j for j in web_jobs if not j.description]
         with ThreadPoolExecutor(max_workers=8) as ex:
-            for j, text in zip(needs_desc, ex.map(lambda j: sourcing.fetch_page_text(j.url), needs_desc)):
+            for j, text in zip(needs_desc, ex.map(lambda j: sourcing.fetch_page_text(page_for(j)), needs_desc)):
                 note = j.extra.get("sponsorship_mention")
+                text = text or j.extra.get("indeed_snippet", "")
                 j.description = (f"[Sponsorship note from listing: {note}]\n\n" if note else "") + text
 
         countries = s.get("countries") or []
         found = ats_jobs + web_jobs
         kept = [j for j in found if sponsorship.in_countries(j.location, j.description, countries)]
         new = sum(self.db.add_job(j) for j in kept)
-        log.info("sourced %d ATS + %d web postings; %d outside %s dropped; %d new", len(ats_jobs), len(web_jobs),
-                 len(found) - len(kept), "/".join(countries) or "anywhere", new)
+        log.info("sourced %d ATS + %d Indeed + %d web postings; %d outside %s dropped; %d new", len(ats_jobs),
+                 len(indeed_jobs), len(web_jobs) - len(indeed_jobs), len(found) - len(kept),
+                 "/".join(countries) or "anywhere", new)
         self.prune()
 
     def on_target(self, title: str) -> bool:

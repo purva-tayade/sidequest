@@ -4,11 +4,14 @@
   (exact publish dates, full descriptions, apply links the apply agent can fill).
 - Web search agent: Claude searches the open web (LinkedIn, Indeed, company sites, any ATS)
   for recent postings. Any ATS board it finds is then fetched through the API for exact data.
+- Indeed: Indeed's search through Firecrawl's API (needs FIRECRAWL_API_KEY). Fast and cheap; any
+  Greenhouse/Lever/Ashby board behind a posting is then fetched through its API too.
 """
 from __future__ import annotations
 
 import html
 import logging
+import os
 import re
 import threading
 from datetime import date, datetime, timezone
@@ -164,6 +167,70 @@ Return up to {s.get("web_results_per_title", 25)} distinct postings."""
         log.warning("web search for %r failed: %s", title, e)
         return []
 
+
+
+FIRECRAWL_SCRAPE = "https://api.firecrawl.dev/v2/scrape"
+COUNTRY_CODES = {"united states": "US", "usa": "US", "us": "US", "united kingdom": "GB", "uk": "GB", "canada": "CA",
+                 "india": "IN", "germany": "DE", "australia": "AU", "netherlands": "NL", "france": "FR", "ireland": "IE",
+                 "singapore": "SG", "spain": "ES", "switzerland": "CH"}
+
+
+def indeed_search(title: str, cfg: dict, cutoff: date, country: str = "US", key: str | None = None,
+                  post=None) -> list[Job]:
+    """Indeed postings whose title contains `title`, posted on or after `cutoff`, via Firecrawl (5 credits a page)."""
+    key = key or os.environ.get("FIRECRAWL_API_KEY")
+    if not key:
+        return []
+    post = post or HTTP.post
+    src = cfg.get("sources", {}).get("indeed") or {}
+    exclude = (cfg["search"].get("exclude_title_keywords") or [])[:10]
+    days = max(1, min(30, (date.today() - cutoff).days + 1))
+    options = {"title": title, "country": country, "posted_within_days": days, "sort": "date",
+               "limit": int(src.get("per_page", 100)), "include_attributes": False}
+    if exclude:
+        options["exclude_title"] = exclude
+    if src.get("remote_only"):
+        options["remote"] = True
+    jobs: list[Job] = []
+    for _ in range(int(src.get("pages", 1))):
+        r = post(FIRECRAWL_SCRAPE, timeout=120, headers={"Authorization": f"Bearer {key}"},
+                 json={"alexandria": {"provider": "indeed-com", "capability": "jobs/search", "options": options}})
+        r.raise_for_status()
+        result = ((r.json().get("data") or {}).get("alexandria") or [{}])[0]
+        if result.get("error"):
+            raise RuntimeError(f"Indeed search failed: {result['error']}")
+        data = result.get("data") or {}
+        for c in data.get("jobs") or []:
+            job = indeed_card_to_job(c, cutoff)
+            if job:
+                jobs.append(job)
+        if not data.get("next_cursor"):
+            break
+        options["cursor"] = data["next_cursor"]
+    return jobs
+
+
+def indeed_card_to_job(c: dict, cutoff: date) -> Job | None:
+    when = (c.get("posted_at") or c.get("listed_at") or "")[:10]
+    try:
+        posted = date.fromisoformat(when)
+    except ValueError:
+        return None
+    if posted < cutoff or posted > date.today() or c.get("expired"):
+        return None
+    url = c.get("source_url") or (f"https://www.indeed.com/viewjob?jk={c['job_key']}" if c.get("job_key") else "")
+    company = (c.get("employer") or {}).get("name") or c.get("source_name") or ""
+    if not (url and c.get("title") and company):
+        return None
+    loc = c.get("location") or {}
+    location = loc.get("formatted") or ", ".join(x for x in (loc.get("city"), loc.get("state")) if x) or ""
+    if c.get("workplace") == "remote" and "remote" not in location.lower():
+        location = f"{location} (Remote)".strip() if location else "Remote"
+    apply_url = c.get("apply_url") or url
+    hit = detect_ats(apply_url)
+    return Job(url=url, title=c["title"], company=company, location=location, posted_at=posted.isoformat(),
+               source="indeed", ats=hit[0] if hit else None, apply_url=apply_url, date_verified=True,
+               description="", extra={"indeed_snippet": c.get("snippet") or "", "reposted": c.get("reposted")})
 
 
 def posting_to_job(p: FoundPosting, cutoff: date) -> Job | None:
